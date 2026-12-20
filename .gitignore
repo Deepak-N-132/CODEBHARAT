@@ -1,0 +1,58 @@
+
+# Python cache files
+# Node.js / Frontend
+node_modules/
+dist/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# Node dependencies
+node_modules/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Build files
+dist/
+build/
+
+# Temporary files
+*.tmp
+
+# Generated breach reports
+backend/breach_detection/incident_report.json
+backend/breach_detection/incident_report.json.lock
+backend/breach_detection/alerts.json
+
+# Log files
+*.log
+
+# Generated seed application data
+seed_app/shop.db
+seed_app/logs/
+seed_app/data/
+
+# Disposable Member 2 fixture outputs (rebuild with test_seed_app/seed.py)
+test_seed_app/shop.db
+test_seed_app/logs/
+test_seed_app/data/
+
+# Local runtime keys & SQLite governance databases (never commit)
+**/.audit_hmac_key
+**/.auth_secret_key
+**/*.sqlite3
+**/*.sqlite
+

@@ -1,0 +1,335 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-navy-950: #0b1220;
+  --color-navy-900: #111c32;
+  --color-navy-800: #1a2946;
+  --color-brand-cyan: #06b6d4;
+  --color-brand-teal: #14b8a6;
+}
+
+/* =====================================================================
+   RevokeMap Enterprise SaaS Design System Tokens
+   Default: Clean Light Canvas (#F5F7FB) + Navy Sidebar (#0B1220)
+   Optional Dark Mode toggled via ThemeContext (html.dark)
+   ===================================================================== */
+
+:root,
+html.light {
+  color-scheme: light;
+  --bg-canvas: #f5f7fb;
+  --bg-card: #ffffff;
+  --bg-card-hover: #fbfcfe;
+  --bg-subtle: #f1f5f9;
+  --bg-elevated: #ffffff;
+  --bg-topbar: rgba(255, 255, 255, 0.9);
+  --bg-input: #ffffff;
+  --bg-sidebar: #0b1220;
+  --bg-sidebar-secondary: #111c32;
+  --border-default: #e2e8f0;
+  --border-subtle: #eef2f6;
+  --border-strong: #cbd5e1;
+  --text-primary: #172033;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
+  --accent-cyan: #06b6d4;
+  --accent-cyan-hover: #0891b2;
+  --accent-teal: #14b8a6;
+  --status-success: #16a34a;
+  --status-warning: #f59e0b;
+  --status-danger: #ef4444;
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), 0 6px 18px -8px rgba(15, 23, 42, 0.06);
+  --shadow-card-hover: 0 8px 24px -10px rgba(11, 18, 32, 0.14), 0 2px 6px rgba(15, 23, 42, 0.05);
+  --shadow-modal: 0 24px 60px -16px rgba(11, 18, 32, 0.28), 0 0 0 1px rgba(15, 23, 42, 0.06);
+  --shadow-drawer: -12px 0 40px -12px rgba(11, 18, 32, 0.2);
+  --skeleton-base: #e8edf5;
+  --skeleton-shine: #f4f7fb;
+  --chart-grid: #e2e8f0;
+  --chart-text: #64748b;
+  --chart-tooltip-bg: #0b1220;
+  --chart-tooltip-border: #1e293b;
+  --chart-tooltip-text: #f8fafc;
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg-canvas: #0b1220;
+  --bg-card: #111c32;
+  --bg-card-hover: #162440;
+  --bg-subtle: #0f172a;
+  --bg-elevated: #15223c;
+  --bg-topbar: rgba(11, 18, 32, 0.88);
+  --bg-input: #0b1220;
+  --bg-sidebar: #070d19;
+  --bg-sidebar-secondary: #111c32;
+  --border-default: rgba(148, 163, 184, 0.16);
+  --border-subtle: rgba(148, 163, 184, 0.1);
+  --border-strong: rgba(148, 163, 184, 0.28);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent-cyan: #06b6d4;
+  --accent-cyan-hover: #22d3ee;
+  --accent-teal: #14b8a6;
+  --status-success: #22c55e;
+  --status-warning: #f59e0b;
+  --status-danger: #ef4444;
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 4px 18px -6px rgba(0, 0, 0, 0.45);
+  --shadow-card-hover: 0 12px 30px -10px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(6, 182, 212, 0.22);
+  --shadow-modal: 0 28px 70px -16px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(148, 163, 184, 0.18);
+  --shadow-drawer: -14px 0 44px -10px rgba(0, 0, 0, 0.65);
+  --skeleton-base: #1a2844;
+  --skeleton-shine: #243558;
+  --chart-grid: rgba(148, 163, 184, 0.14);
+  --chart-text: #94a3b8;
+  --chart-tooltip-bg: #070d19;
+  --chart-tooltip-border: rgba(148, 163, 184, 0.25);
+  --chart-tooltip-text: #f8fafc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.22s ease, color 0.22s ease;
+}
+
+/* Accessible focus outlines (skip programmatic focus containers) */
+:focus-visible:not([tabindex="-1"]) {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+/* Surface helpers */
+.cg-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.2s ease, box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cg-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgba(6, 182, 212, 0.45);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.cg-input {
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.2s ease;
+}
+
+.cg-input::placeholder {
+  color: var(--text-muted);
+}
+
+.cg-input:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.cg-input:focus {
+  outline: none;
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.16);
+}
+
+.cg-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.32);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(6, 182, 212, 0.55);
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(6, 182, 212, 0.45);
+}
+
+/* Subtle dot pattern for hero/login backgrounds */
+.cg-dot-pattern {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* =====================================================================
+   Animations & Transitions (fast, tasteful, reduced-motion aware)
+   ===================================================================== */
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes overlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes drawerIn {
+  from {
+    opacity: 0.85;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(22px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes dropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toastProgress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-fade-in {
+  animation: fadeInUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-overlay {
+  animation: overlayIn 0.18s ease-out both;
+}
+
+.animate-modal {
+  animation: modalIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-drawer {
+  animation: drawerIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-toast {
+  animation: slideInRight 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-dropdown {
+  animation: dropdownIn 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-shine) 50%, var(--skeleton-base) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.35s ease-in-out infinite;
+  border-radius: 0.625rem;
+}
+
+/* Reduced Motion support */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Print styling for Executive Reports */
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #172033 !important;
+  }
+  .cg-card {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    break-inside: avoid;
+  }
+}
