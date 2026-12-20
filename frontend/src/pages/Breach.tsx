@@ -15,6 +15,7 @@ import {
   Eye,
   Clock,
   ShieldCheck,
+  Bell,
 } from 'lucide-react';
 import {
   BarChart,
@@ -146,6 +147,7 @@ export default function Breach() {
   // Drawer & Dialogs
   const [selected, setSelected] = useState<BreachIncident | null>(null);
   const [statusModalOpen, setStatusModalOpen] = useState(false);
+  const [noticeModalOpen, setNoticeModalOpen] = useState(false);
   const [nextStatus, setNextStatus] = useState<string>('INVESTIGATING');
   const [statusNote, setStatusNote] = useState('');
   const [containActorFlag, setContainActorFlag] = useState(false);
@@ -730,6 +732,9 @@ export default function Breach() {
         footer={
           selected ? (
             <>
+              <Button variant="secondary" leftIcon={<Bell size={14} />} onClick={() => setNoticeModalOpen(true)}>
+                Preview Notice
+              </Button>
               <Button variant="secondary" leftIcon={<Download size={14} />} onClick={() => downloadIncidentJson(selected)}>
                 Export JSON
               </Button>
@@ -936,6 +941,72 @@ export default function Breach() {
         confirmLabel="Confirm Release"
         loading={busy}
       />
+
+      {/* Incident Notice Draft Preview Modal (never auto-sent) */}
+      <Modal
+        open={noticeModalOpen && Boolean(selected)}
+        onClose={() => setNoticeModalOpen(false)}
+        size="lg"
+        title="Incident Notice Draft Preview"
+        subtitle={selected ? `${selected.incident_id} · Draft only (not sent automatically)` : undefined}
+        icon={
+          <div className="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[#D97706] dark:bg-amber-500/15 dark:border-amber-500/30">
+            <Bell size={19} />
+          </div>
+        }
+        footer={
+          selected ? (
+            <>
+              <CopyButton
+                value={`Subject: Security Incident Notice — ${selected.incident_id}\n\nWe detected unusual access activity (${selected.activity}) affecting the ${selected.table_name} store.\n\nRisk Level: ${selected.risk_level} (${selected.risk_score}/100)\nCurrent Status: ${selected.status}\nAffected Scope: ${selected.records_accessed} rows / ${selected.affected_count} user(s)\nEvidence Type: ${selected.exposure_scope === 'VERIFIED_EXPORT_MANIFEST' ? 'Verified Export Manifest (exact)' : 'Potential Exposure Estimate'}\nFields Potentially Involved: ${selected.exposed_fields.join(', ')}\n\nNote: ${selected.scope_note}\n\n[DRAFT PREVIEW ONLY — Review by security & legal before external delivery.]`}
+                label="Copy Draft"
+              />
+              <Button
+                variant="secondary"
+                leftIcon={<Download size={14} />}
+                onClick={() => {
+                  const text = `Subject: Security Incident Notice — ${selected.incident_id}\n\nWe detected unusual access activity (${selected.activity}) affecting the ${selected.table_name} store.\n\nRisk Level: ${selected.risk_level} (${selected.risk_score}/100)\nCurrent Status: ${selected.status}\nAffected Scope: ${selected.records_accessed} rows / ${selected.affected_count} user(s)\nEvidence Type: ${selected.exposure_scope === 'VERIFIED_EXPORT_MANIFEST' ? 'Verified Export Manifest (exact)' : 'Potential Exposure Estimate'}\nFields Potentially Involved: ${selected.exposed_fields.join(', ')}\n\nNote: ${selected.scope_note}\n\n[DRAFT PREVIEW ONLY — Review by security & legal before external delivery.]\n`;
+                  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `${selected.incident_id}-notice-draft.txt`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  toast('success', 'Draft downloaded', `${selected.incident_id}-notice-draft.txt saved.`);
+                }}
+              >
+                Download .txt
+              </Button>
+              <Button variant="primary" onClick={() => setNoticeModalOpen(false)}>
+                Close
+              </Button>
+            </>
+          ) : null
+        }
+      >
+        {selected && (
+          <div className="space-y-4 text-xs">
+            <div className="rounded-xl border border-amber-200 bg-amber-50/75 dark:bg-amber-500/10 dark:border-amber-500/30 p-3 text-amber-900 dark:text-amber-200">
+              <strong>Preview only:</strong> This prototype does not automatically email or SMS users. Use this draft
+              for human review before any external notification.
+            </div>
+            <pre className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-4 text-xs font-sans whitespace-pre-wrap leading-relaxed text-[var(--text-primary)]">
+{`Subject: Security Incident Notice — ${selected.incident_id}
+
+We detected unusual access activity (${selected.activity}) affecting the ${selected.table_name} store.
+
+Risk Level: ${selected.risk_level} (${selected.risk_score}/100)
+Current Status: ${selected.status}
+Affected Scope: ${selected.records_accessed} rows / ${selected.affected_count} user(s)
+Evidence Type: ${selected.exposure_scope === 'VERIFIED_EXPORT_MANIFEST' ? 'Verified Export Manifest (exact)' : 'Potential Exposure Estimate'}
+Fields Potentially Involved: ${selected.exposed_fields.join(', ')}
+
+Note: ${selected.scope_note}`}
+            </pre>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

@@ -16,7 +16,7 @@ from typing import Iterable
 
 from fastapi import Depends, HTTPException, Request, status
 
-from backend.config import DB_PATH, GOVERNANCE_DB_PATH, get_auth_secret_key
+from backend.config import DB_PATH, GOVERNANCE_DB_PATH, get_auth_secret_key, resolve_data_path
 
 try:
     import bcrypt
@@ -105,13 +105,30 @@ def _connect_governance_db() -> sqlite3.Connection:
     return conn
 
 
-def _subject_exists_in_dataset(subject_id: str) -> bool:
-    if not DB_PATH.is_file():
-        return False
-    conn = sqlite3.connect(DB_PATH)
+def _resolve_or_create_customer_subject(email: str, full_name: str, created_at: str) -> str:
+    """Link an existing dataset user by email, or create an isolated customer row in disposable shop.db."""
+    db_file = resolve_data_path(DB_PATH)
+    conn = sqlite3.connect(db_file)
     try:
-        row = conn.execute("SELECT 1 FROM users WHERE id = ?", (subject_id,)).fetchone()
-        return row is not None
+        row = conn.execute(
+            "SELECT id FROM users WHERE lower(email) = lower(?)",
+            (email,),
+        ).fetchone()
+        if row is not None:
+            return str(row[0])
+
+        local_slug = re.sub(r"[^a-z0-9]+", "_", email.split("@", 1)[0]).strip("_")[:20] or "user"
+        short_hash = hashlib.sha256(email.encode("utf-8")).hexdigest()[:6]
+        new_id = f"cust_{local_slug}_{short_hash}"
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO users (id, name, email, phone, dob, city, pincode, address, created_at)
+            VALUES (?, ?, ?, '', '', '', '', '', ?)
+            """,
+            (new_id, full_name, email, created_at),
+        )
+        conn.commit()
+        return new_id
     finally:
         conn.close()
 
@@ -153,18 +170,7 @@ def register_account(
     if clean_role not in VALID_ROLES:
         raise ValueError(f"Role must be one of: {', '.join(sorted(VALID_ROLES))}.")
 
-    if clean_role == "customer":
-        if not clean_subject:
-            raise ValueError("Customer accounts must select a valid subject ID from the dataset.")
-        if not _subject_exists_in_dataset(clean_subject):
-            raise ValueError(f"Subject ID '{clean_subject}' was not found in the dataset (shop.db).")
-        user_id = clean_subject
-    else:
-        clean_subject = None
-        local_slug = re.sub(r"[^a-z0-9]+", "_", clean_email.split("@", 1)[0]).strip("_")[:24] or "user"
-        short_hash = hashlib.sha256(clean_email.encode("utf-8")).hexdigest()[:6]
-        user_id = f"staff_{local_slug}_{short_hash}"
-
+    created_at = datetime.now(timezone.utc).isoformat()
     conn = _connect_governance_db()
     try:
         existing = conn.execute(
@@ -174,7 +180,26 @@ def register_account(
         if existing is not None:
             raise FileExistsError(f"An account with email '{clean_email}' already exists.")
 
-        created_at = datetime.now(timezone.utc).isoformat()
+        if clean_role == "customer":
+            if clean_subject:
+                db_file = resolve_data_path(DB_PATH)
+                db_conn = sqlite3.connect(db_file)
+                try:
+                    found = db_conn.execute("SELECT 1 FROM users WHERE id = ?", (clean_subject,)).fetchone()
+                finally:
+                    db_conn.close()
+                if found is None:
+                    raise ValueError(f"Subject ID '{clean_subject}' was not found in the dataset (shop.db).")
+                user_id = clean_subject
+            else:
+                clean_subject = _resolve_or_create_customer_subject(clean_email, clean_display, created_at)
+                user_id = clean_subject
+        else:
+            clean_subject = None
+            local_slug = re.sub(r"[^a-z0-9]+", "_", clean_email.split("@", 1)[0]).strip("_")[:24] or "user"
+            short_hash = hashlib.sha256(clean_email.encode("utf-8")).hexdigest()[:6]
+            user_id = f"staff_{local_slug}_{short_hash}"
+
         conn.execute(
             """
             INSERT INTO auth_accounts (username, user_id, display_name, role, subject_id, password_hash, created_at)

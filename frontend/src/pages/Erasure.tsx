@@ -444,6 +444,7 @@ export default function Erasure() {
                   <th className="px-4 py-3 font-semibold">Request ID</th>
                   <th className="px-4 py-3 font-semibold">User ID</th>
                   <th className="px-4 py-3 font-semibold">Discovered Sources</th>
+                  <th className="px-4 py-3 font-semibold">Progress</th>
                   <th className="px-4 py-3 font-semibold">Created Date</th>
                   <th className="px-4 py-3 font-semibold">Status</th>
                   <th className="px-4 py-3 font-semibold text-right">Actions</th>
@@ -473,6 +474,29 @@ export default function Erasure() {
                     </td>
                     <td className="px-4 py-3.5 text-[var(--text-secondary)] tabular-nums">
                       {r.preview?.locations.length || 0} location(s)
+                    </td>
+                    <td className="px-4 py-3.5 min-w-[130px]">
+                      {(() => {
+                        const completed = WORKFLOW_STAGES.filter((_, idx) => computeStageStatus(r, idx) === 'done').length;
+                        const hasWarning = WORKFLOW_STAGES.some((_, idx) => computeStageStatus(r, idx) === 'warning');
+                        const pct = Math.round((completed / WORKFLOW_STAGES.length) * 100);
+                        return (
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-muted)]">
+                              <span>{completed}/{WORKFLOW_STAGES.length}</span>
+                              <span>{pct}%</span>
+                            </div>
+                            <div className="h-1.5 w-full rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all duration-300 ${
+                                  hasWarning ? 'bg-[#F59E0B]' : pct === 100 ? 'bg-[#16A34A]' : 'bg-[#06B6D4]'
+                                }`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="px-4 py-3.5 font-mono text-[11px] text-[var(--text-secondary)] whitespace-nowrap">
                       {r.requested_at.slice(0, 19).replace('T', ' ')} UTC

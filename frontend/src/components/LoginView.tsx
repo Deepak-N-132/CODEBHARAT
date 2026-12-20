@@ -19,12 +19,6 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Button } from './ui';
 
-interface DatasetUser {
-  id: string;
-  name?: string;
-  email?: string;
-}
-
 type AuthMode = 'login' | 'register';
 
 const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
@@ -45,7 +39,6 @@ export default function LoginView() {
 
   const [mode, setMode] = useState<AuthMode>('login');
   const [registeredCount, setRegisteredCount] = useState<number | null>(null);
-  const [datasetUsers, setDatasetUsers] = useState<DatasetUser[]>([]);
 
   // Sign In state
   const [loginEmail, setLoginEmail] = useState('');
@@ -56,7 +49,6 @@ export default function LoginView() {
   const [regFullName, setRegFullName] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regRole, setRegRole] = useState<'admin' | 'responder' | 'operator' | 'customer'>('admin');
-  const [regSubjectId, setRegSubjectId] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
@@ -83,20 +75,6 @@ export default function LoginView() {
       })
       .catch(() => {
         if (active) setRegisteredCount(null);
-      });
-
-    api
-      .get<{ users: DatasetUser[] }>('/api/consents/users?limit=100')
-      .then((res) => {
-        if (!active) return;
-        const users = res.data.users || [];
-        setDatasetUsers(users);
-        if (users.length > 0) {
-          setRegSubjectId(users[0].id);
-        }
-      })
-      .catch(() => {
-        if (active) setDatasetUsers([]);
       });
 
     return () => {
@@ -158,10 +136,6 @@ export default function LoginView() {
       setError('Passwords do not match.');
       return;
     }
-    if (regRole === 'customer' && !regSubjectId.trim()) {
-      setError('Select a subject ID from the dataset for a customer account.');
-      return;
-    }
 
     setSubmitting(true);
     try {
@@ -170,7 +144,6 @@ export default function LoginView() {
         password: regPassword,
         display_name: cleanName,
         role: regRole,
-        subject_id: regRole === 'customer' ? regSubjectId.trim() : null,
       });
       setRegisteredCount((c) => (c ?? 0) + 1);
       setLoginEmail(created.username);
@@ -443,39 +416,6 @@ export default function LoginView() {
                   <option value="customer">Customer</option>
                 </select>
               </div>
-
-              {regRole === 'customer' && (
-                <div>
-                  <label htmlFor="reg-subject-id" className="block text-xs font-semibold text-[var(--text-primary)] mb-1">
-                    Dataset Subject ID
-                  </label>
-                  {datasetUsers.length > 0 ? (
-                    <select
-                      id="reg-subject-id"
-                      value={regSubjectId}
-                      onChange={(e) => setRegSubjectId(e.target.value)}
-                      required
-                      className="cg-input w-full rounded-xl px-3 py-2 text-xs font-mono"
-                    >
-                      {datasetUsers.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.id}{u.name ? ` — ${u.name}` : ''}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      id="reg-subject-id"
-                      type="text"
-                      value={regSubjectId}
-                      onChange={(e) => setRegSubjectId(e.target.value)}
-                      placeholder="Enter existing user_id from dataset"
-                      required
-                      className="cg-input w-full rounded-xl px-3 py-2 text-xs font-mono"
-                    />
-                  )}
-                </div>
-              )}
 
               <div>
                 <label htmlFor="reg-password" className="block text-xs font-semibold text-[var(--text-primary)] mb-1">

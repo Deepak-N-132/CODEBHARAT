@@ -420,8 +420,48 @@ export default function AuditLogs() {
             className="cg-input rounded-lg px-3 py-2 text-xs md:col-span-2"
           />
         </div>
-        {hasFilters && (
-          <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-medium text-[var(--text-muted)] mr-1">Quick range:</span>
+            <button
+              type="button"
+              onClick={() => {
+                setDateFrom('');
+                setDateTo('');
+              }}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                !dateFrom && !dateTo
+                  ? 'bg-[#0B1220] text-white border-[#0B1220] dark:bg-[#06B6D4] dark:text-[#0B1220] dark:border-[#06B6D4]'
+                  : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-default)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              All Dates
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const today = new Date().toISOString().slice(0, 10);
+                setDateFrom(today);
+                setDateTo(today);
+              }}
+              className="px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-default)] hover:border-[#06B6D4] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+            >
+              Today
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const now = new Date();
+                const weekAgo = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
+                setDateFrom(weekAgo.toISOString().slice(0, 10));
+                setDateTo(now.toISOString().slice(0, 10));
+              }}
+              className="px-2.5 py-1 rounded-full text-[11px] font-semibold border bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-default)] hover:border-[#06B6D4] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+            >
+              Last 7 Days
+            </button>
+          </div>
+          {hasFilters && (
             <Button
               variant="ghost"
               size="xs"
@@ -436,8 +476,8 @@ export default function AuditLogs() {
             >
               Clear filters
             </Button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Audit Table */}

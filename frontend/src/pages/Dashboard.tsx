@@ -88,8 +88,19 @@ interface ActivityEvent {
 
 interface IncidentLite {
   incident_id: string;
+  actor_id?: string;
+  activity?: string;
+  risk_score?: number;
   risk_level: string;
   status: string;
+}
+
+interface ErasureLite {
+  request_id: string;
+  user_id: string;
+  status: string;
+  requested_at: string;
+  preview?: { locations?: unknown[] } | null;
 }
 
 function formatOutcomeTone(outcome: string) {
@@ -118,6 +129,8 @@ export default function Dashboard() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [activity, setActivity] = useState<ActivityEvent[]>([]);
   const [incidents, setIncidents] = useState<IncidentLite[]>([]);
+  const [erasureRequests, setErasureRequests] = useState<ErasureLite[]>([]);
+  const [autoLive, setAutoLive] = useState(true);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -126,19 +139,16 @@ export default function Dashboard() {
     if (manual) setRefreshing(true);
     setError('');
     try {
-      const requests: [
-        Promise<{ data: DashboardSummary }>,
-        Promise<{ data: { activity: ActivityEvent[] } }>,
-        Promise<{ data: { incidents: IncidentLite[] } } | null>,
-      ] = [
+      const [sumRes, actRes, incRes, erRes] = await Promise.all([
         api.get<DashboardSummary>('/api/dashboard/summary'),
         api.get<{ activity: ActivityEvent[] }>('/api/dashboard/activity?limit=4'),
         isStaff ? api.get<{ incidents: IncidentLite[] }>('/api/breach/incidents').catch(() => null) : Promise.resolve(null),
-      ];
-      const [sumRes, actRes, incRes] = await Promise.all(requests);
+        api.get<{ requests: ErasureLite[] }>('/api/erasure/requests').catch(() => null),
+      ]);
       setSummary(sumRes.data);
       setActivity(actRes.data.activity);
       setIncidents(incRes?.data?.incidents || []);
+      setErasureRequests(erRes?.data?.requests || []);
       if (manual) toast('success', 'Dashboard refreshed', 'Latest telemetry synced from backend.');
     } catch (err) {
       const msg = extractErrorMessage(err, 'Failed to load dashboard telemetry.');
@@ -154,15 +164,17 @@ export default function Dashboard() {
     let active = true;
     const init = async () => {
       try {
-        const [sumRes, actRes, incRes] = await Promise.all([
+        const [sumRes, actRes, incRes, erRes] = await Promise.all([
           api.get<DashboardSummary>('/api/dashboard/summary'),
           api.get<{ activity: ActivityEvent[] }>('/api/dashboard/activity?limit=4'),
           isStaff ? api.get<{ incidents: IncidentLite[] }>('/api/breach/incidents').catch(() => null) : Promise.resolve(null),
+          api.get<{ requests: ErasureLite[] }>('/api/erasure/requests').catch(() => null),
         ]);
         if (!active) return;
         setSummary(sumRes.data);
         setActivity(actRes.data.activity);
         setIncidents(incRes?.data?.incidents || []);
+        setErasureRequests(erRes?.data?.requests || []);
       } catch (err) {
         if (!active) return;
         setError(extractErrorMessage(err, 'Failed to load dashboard telemetry.'));
@@ -175,6 +187,14 @@ export default function Dashboard() {
       active = false;
     };
   }, [isStaff]);
+
+  useEffect(() => {
+    if (!autoLive) return;
+    const id = window.setInterval(() => {
+      void fetchDashboard(false);
+    }, 15000);
+    return () => window.clearInterval(id);
+  }, [autoLive, fetchDashboard]);
 
   const [todayFormatted] = useState(() =>
     new Intl.DateTimeFormat('en-IN', {
@@ -289,14 +309,31 @@ export default function Dashboard() {
           </>
         }
         actions={
-          <Button
-            variant="secondary"
-            loading={refreshing}
-            leftIcon={<RefreshCw size={14} />}
-            onClick={() => void fetchDashboard(true)}
-          >
-            Refresh Data
-          </Button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAutoLive((v) => !v)}
+              title="Toggle 15s live polling"
+              className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                autoLive
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
+                  : 'bg-[var(--bg-card)] text-[var(--text-secondary)] border-[var(--border-default)]'
+              }`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${autoLive ? 'bg-[#16A34A] animate-pulse' : 'bg-slate-400'}`}
+              />
+              {autoLive ? 'Live (15s)' : 'Paused'}
+            </button>
+            <Button
+              variant="secondary"
+              loading={refreshing}
+              leftIcon={<RefreshCw size={14} />}
+              onClick={() => void fetchDashboard(true)}
+            >
+              Refresh Data
+            </Button>
+          </div>
         }
       />
 
@@ -641,6 +678,105 @@ export default function Dashboard() {
                     <Button size="sm" variant="cyan">Manage My Consents</Button>
                   </Link>
                 </div>
+              </div>
+            )}
+          </div>
+
+          {/* Pending Erasure Requests & Recent Security Incidents Watch Strip */}
+          <div className={`grid grid-cols-1 ${isStaff ? 'lg:grid-cols-2' : ''} gap-5`}>
+            <div className="cg-card rounded-2xl overflow-hidden flex flex-col">
+              <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-1.5 rounded-lg bg-teal-50 dark:bg-teal-500/15 text-[#0F766E] dark:text-teal-300">
+                    <Database size={16} />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-bold text-[var(--text-primary)]">Pending Erasure Requests</h2>
+                    <p className="text-[11px] text-[var(--text-secondary)]">Awaiting review or policy execution</p>
+                  </div>
+                </div>
+                <Link to="/erasure" className="text-xs font-semibold text-[#0891B2] dark:text-[#22D3EE] hover:underline whitespace-nowrap">
+                  Manage &rarr;
+                </Link>
+              </div>
+              {(() => {
+                const pending = erasureRequests.filter((r) => ['REQUESTED', 'PREVIEWED', 'REVIEW_REQUIRED'].includes(r.status)).slice(0, 3);
+                if (pending.length === 0) {
+                  return <EmptyState compact title="No pending erasure requests" description="New preview requests will appear here." />;
+                }
+                return (
+                  <div className="divide-y divide-[var(--border-subtle)]">
+                    {pending.map((r) => (
+                      <Link
+                        key={r.request_id}
+                        to="/erasure"
+                        className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[var(--bg-subtle)]/60 transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-mono text-xs font-semibold text-[var(--text-primary)] truncate">
+                            {r.user_id} <span className="text-[var(--text-muted)] font-normal">&middot; {r.request_id.slice(0, 8)}…</span>
+                          </p>
+                          <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                            {r.preview?.locations?.length || 0} location(s) &middot; {r.requested_at.slice(0, 10)}
+                          </p>
+                        </div>
+                        <Badge tone={r.status === 'REVIEW_REQUIRED' ? 'danger' : 'warning'} size="xs" dot>
+                          {r.status}
+                        </Badge>
+                      </Link>
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
+
+            {isStaff && (
+              <div className="cg-card rounded-2xl overflow-hidden flex flex-col">
+                <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/15 text-[#D97706] dark:text-amber-300">
+                      <AlertTriangle size={16} />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-bold text-[var(--text-primary)]">Recent Security Incidents</h2>
+                      <p className="text-[11px] text-[var(--text-secondary)]">Latest 3 detected alerts</p>
+                    </div>
+                  </div>
+                  <Link to="/breach" className="text-xs font-semibold text-[#0891B2] dark:text-[#22D3EE] hover:underline whitespace-nowrap">
+                    Investigate &rarr;
+                  </Link>
+                </div>
+                {incidents.length === 0 ? (
+                  <EmptyState compact title="No active security incidents" description="Detected incidents will appear here automatically." />
+                ) : (
+                  <div className="divide-y divide-[var(--border-subtle)]">
+                    {incidents.slice(0, 3).map((inc) => (
+                      <Link
+                        key={inc.incident_id}
+                        to="/breach"
+                        className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[var(--bg-subtle)]/60 transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                            {inc.activity || inc.incident_id}
+                          </p>
+                          <p className="font-mono text-[11px] text-[var(--text-secondary)] mt-0.5 truncate">
+                            {inc.incident_id} {inc.actor_id ? `· ${inc.actor_id}` : ''}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Badge
+                            size="xs"
+                            tone={inc.risk_level.toUpperCase() === 'HIGH' ? 'danger' : inc.risk_level.toUpperCase() === 'MEDIUM' ? 'warning' : 'info'}
+                            dot
+                          >
+                            {inc.risk_level}{inc.risk_score != null ? ` · ${inc.risk_score}` : ''}
+                          </Badge>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
